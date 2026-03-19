@@ -1,0 +1,75 @@
+target:
+  base_url: "https://cashyloot.com"
+
+auth:
+  method: "bearer"
+  token: "YOUR_TOKEN_HERE"
+
+  # Secondary auth context for IDOR testing (different user)
+  # secondary:
+  #   method: "bearer"
+  #   token: "SECOND_USER_TOKEN_HERE"
+
+endpoints:
+  - path: "/api/vault/open"
+    method: "POST"
+    auth_required: true
+    body:
+      tier: "bronze"
+    tags: ["financial", "game-logic"]
+
+  - path: "/api/health"
+    method: "GET"
+    auth_required: false
+
+  - path: "/api/postback/adgem"
+    method: "GET"
+    auth_required: false
+    query_params:
+      player_id: "test123"
+      amount: "100"
+      transaction_id: "txn_001"
+    tags: ["webhook", "financial"]
+    idor_params: ["player_id"]
+
+  # Uncomment as these endpoints come online:
+  # - path: "/api/user/balance"
+  #   method: "GET"
+  #   auth_required: true
+  #   tags: ["financial", "user-data"]
+
+  # - path: "/api/withdraw"
+  #   method: "POST"
+  #   auth_required: true
+  #   body:
+  #     method: "paypal"
+  #     amount_points: 1000
+  #     paypal_email: "test@example.com"
+  #   tags: ["financial"]
+
+  # - path: "/api/user/transactions"
+  #   method: "GET"
+  #   auth_required: true
+  #   tags: ["financial", "user-data"]
+
+scan:
+  plugins:
+    - auth
+    - idor
+    - injection
+    - rate_limit
+    - headers
+    - info_disclosure
+    - business_logic
+
+  rate_limit_detection:
+    requests_per_burst: 50
+    threshold_status_code: 429
+
+  injection:
+    max_payloads_per_param: 20
+
+output:
+  terminal: true
+  markdown: "./reports/scan-report.md"
+  json: "./reports/scan-report.json"
